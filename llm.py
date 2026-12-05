@@ -6,6 +6,7 @@ llm.py
 This file contains the LLM class for the project.
 
 """
+import os
 import time
 import random
 from datetime import datetime
@@ -70,6 +71,14 @@ def timed_llm_call(client, api_provider, model, prompt, role, call_id, max_token
                 "temperature": 0.0,
                 max_tokens_key: max_tokens
             }
+
+            model_id = model.lower().rsplit("/", 1)[-1]
+            if model_id.startswith("deepseek-"):
+                api_params["extra_body"] = {"thinking": {"type": "disabled"}}
+            elif model_id.startswith("gpt-"):
+                model_version = model_id[4:].split(".", 1)[0].split("-", 1)[0]
+                if model_version.isdigit() and int(model_version) >= 5:
+                    api_params["reasoning_effort"] = os.getenv("OPENAI_REASONING_EFFORT", "none")
             
             # Add JSON mode if requested
             if use_json_mode:
