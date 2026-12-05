@@ -83,3 +83,6 @@ bullet合并后的helpful，harmful怎么计数，代码是让LLM累加起来tot
 
 bulletpoint analyzer用sentence transformers做向量相似度，可以选择去除冗余（相似的取一条其他删除），或者调用LLM来merge
 
+---
+
+用模型**claude-haiku-5-5**，gemini-3.5-flash-lite，**gemma-4-26b-a4b**，claude关闭思考得额外写

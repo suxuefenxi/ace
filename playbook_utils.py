@@ -255,13 +255,40 @@ def get_playbook_stats(playbook_text):
 
 def extract_json_from_text(text, json_key=None):
     """Extract JSON object from text, handling various formats"""
+    def parse_candidate(candidate):
+        """Parse JSON, retrying after escaping invalid backslashes in strings."""
+        candidate = candidate.strip()
+        latex_commands = (
+            "sigma|Delta|times|frac|cdot|theta|lambda|mu|pi|rho|sqrt|left|right|"
+            "text|mathrm|mathbf|alpha|beta|gamma|cdots|ldots|infty|partial|sum|"
+            "prod|int|pm|geq|leq|neq|approx|quad|qquad"
+        )
+        candidate = re.sub(
+            rf'(?<!\\)\\({latex_commands})\b',
+            lambda match: r'\\' + match.group(1),
+            candidate,
+        )
+        try:
+            return json.loads(candidate)
+        except json.JSONDecodeError:
+            # Preserve JSON escapes while making raw LaTeX commands JSON-safe.
+            repaired = re.sub(
+                r'(?<!\\)\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})',
+                r'\\\\',
+                candidate,
+            )
+            if repaired == candidate:
+                return None
+            try:
+                return json.loads(repaired)
+            except json.JSONDecodeError:
+                return None
+
     try:
         # First, try to parse the entire response as JSON (JSON mode)
-        try:
-            result = json.loads(text.strip())
+        result = parse_candidate(text)
+        if result is not None:
             return result
-        except json.JSONDecodeError:
-            pass
         
         # Fallback: Look for ```json blocks
         json_pattern = r'```json\s*(.*?)\s*```'
@@ -270,12 +297,9 @@ def extract_json_from_text(text, json_key=None):
         if matches:
             # Try each match until we find valid JSON
             for match in matches:
-                try:
-                    json_str = match.strip()
-                    result = json.loads(json_str)
+                result = parse_candidate(match)
+                if result is not None:
                     return result
-                except json.JSONDecodeError:
-                    continue
         
         # Improved JSON extraction using balanced brace counting
         # This handles deeply nested structures better
@@ -317,11 +341,9 @@ def extract_json_from_text(text, json_key=None):
         json_objects = find_json_objects(text)
         
         for json_str in json_objects:
-            try:
-                result = json.loads(json_str)
+            result = parse_candidate(json_str)
+            if result is not None:
                 return result
-            except json.JSONDecodeError:
-                continue
                 
     except Exception as e:
         print(f"Failed to extract JSON: {e}")

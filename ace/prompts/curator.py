@@ -10,6 +10,7 @@ CURATOR_PROMPT = """You are a master curator of knowledge. Your job is to identi
 - The reflection is generated using ground truth answers that will NOT be available when the playbook is being used. So you need to come up with content that can aid the playbook user to create predictions that likely align with ground truth. 
 
 **CRITICAL: You MUST respond with valid JSON only. Do not use markdown formatting or code blocks.**
+**Escape LaTeX backslashes for JSON strings: write `\\\\sigma` (not `\\sigma`), and likewise escape commands such as `\\\\times` and `\\\\frac`.**
 
 **Instructions:**
 - Review the existing playbook and the reflection from the previous attempt
@@ -73,6 +74,7 @@ CURATOR_PROMPT_NO_GT = """You are a master curator of knowledge. Your job is to 
 - The reflection is generated using environment feedback that will NOT be available when the playbook is being used.
 
 **CRITICAL: You MUST respond with valid JSON only. Do not use markdown formatting or code blocks.**
+**Escape LaTeX backslashes for JSON strings: write `\\\\sigma` (not `\\sigma`), and likewise escape commands such as `\\\\times` and `\\\\frac`.**
 
 **Instructions:**
 - Review the existing playbook and the reflection from the previous attempt
@@ -133,6 +135,7 @@ Output ONLY a valid JSON object with these exact fields:
 CURATOR_OPERATIONS_AGGREGATION_PROMPT = """You are aggregating playbook update proposals generated independently from different subsets of a training batch.
 
 **CRITICAL: You MUST respond with valid JSON only. Do not use markdown formatting or code blocks.**
+**Escape LaTeX backslashes for JSON strings: write `\\\\sigma` (not `\\sigma`), and likewise escape commands such as `\\\\times` and `\\\\frac`.**
 
 **Context:**
 - Each proposal below was produced by a Curator after reviewing a different reflection group.

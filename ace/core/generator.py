@@ -7,6 +7,7 @@ import json
 import re
 from typing import Dict, List, Tuple, Optional, Any
 from ..prompts.generator import GENERATOR_PROMPT
+from playbook_utils import extract_json_from_text
 from llm import timed_llm_call
 
 class Generator:
@@ -87,14 +88,21 @@ class Generator:
         Returns:
             List of bullet IDs
         """
-        try:
-            response_json = json.loads(response)
-            if isinstance(response_json, dict):
-                bullet_ids = response_json.get("bullet_ids")
+        response_json = extract_json_from_text(response)
+        if isinstance(response_json, dict):
+            bullet_ids = response_json.get("bullet_ids")
+            if isinstance(bullet_ids, list):
+                return [bullet_id for bullet_id in bullet_ids if isinstance(bullet_id, str)]
+
+        key_match = re.search(r'"bullet_ids"\s*:\s*\[', response)
+        if key_match:
+            array_start = response.find("[", key_match.start())
+            try:
+                bullet_ids, _ = json.JSONDecoder().raw_decode(response[array_start:])
                 if isinstance(bullet_ids, list):
                     return [bullet_id for bullet_id in bullet_ids if isinstance(bullet_id, str)]
-        except json.JSONDecodeError:
-            pass
+            except json.JSONDecodeError:
+                pass
 
         return self._extract_bullet_ids_regex(response)
     
