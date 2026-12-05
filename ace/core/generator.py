@@ -87,19 +87,16 @@ class Generator:
         Returns:
             List of bullet IDs
         """
-        bullet_ids = []
-        
-        if use_json_mode:
-            try:
-                response_json = json.loads(response)
-                bullet_ids = response_json.get("bullet_ids", [])
-            except (json.JSONDecodeError, KeyError):
-                # If parsing fails, try regex extraction
-                bullet_ids = self._extract_bullet_ids_regex(response)
-        else:
-            bullet_ids = self._extract_bullet_ids_regex(response)
-        
-        return bullet_ids
+        try:
+            response_json = json.loads(response)
+            if isinstance(response_json, dict):
+                bullet_ids = response_json.get("bullet_ids")
+                if isinstance(bullet_ids, list):
+                    return [bullet_id for bullet_id in bullet_ids if isinstance(bullet_id, str)]
+        except json.JSONDecodeError:
+            pass
+
+        return self._extract_bullet_ids_regex(response)
     
     def _extract_bullet_ids_regex(self, text: str) -> List[str]:
         """

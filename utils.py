@@ -15,32 +15,34 @@ def initialize_clients(api_provider):
     """Initialize separate clients for generator, reflector, and curator"""
     if api_provider == "sambanova":
         # Use SambaNova API
-        base_url = "https://api.sambanova.ai/v1"
-        api_key = os.getenv('SAMBANOVA_API_KEY', '')
+        base_url = os.getenv('SAMBANOVA_BASE_URL', "https://api.sambanova.ai/v1")
+        api_key = os.getenv('LLM_API_KEY') or os.getenv('SAMBANOVA_API_KEY', '')
         if not api_key:
             raise ValueError("SambaNova api key not found in environment variables")
     elif api_provider == "together":
         # Use Together API
-        base_url = "https://api.together.xyz/v1"
-        api_key = os.getenv('TOGETHER_API_KEY', '')
+        base_url = os.getenv('TOGETHER_BASE_URL', "https://api.together.xyz/v1")
+        api_key = os.getenv('LLM_API_KEY') or os.getenv('TOGETHER_API_KEY', '')
         if not api_key:
             raise ValueError("Together api key not found in environment variables")
     elif api_provider == "openai":
         # Use OpenAI API
-        base_url = "https://api.openai.com/v1"
-        api_key = os.getenv('OPENAI_API_KEY', '')
+        base_url = os.getenv('OPENAI_BASE_URL', "https://api.openai.com/v1")
+        api_key = os.getenv('LLM_API_KEY') or os.getenv('OPENAI_API_KEY', '')
         if not api_key:
             raise ValueError("OpenAI api key not found in environment variables")
     elif api_provider == "commonstack":
         # Use Commonstack API
-        base_url = "https://api.commonstack.ai/v1"
-        api_key = os.getenv('COMMONSTACK_API_KEY', '')
+        base_url = os.getenv('COMMONSTACK_BASE_URL', "https://api.commonstack.ai/v1")
+        api_key = os.getenv('LLM_API_KEY') or os.getenv('COMMONSTACK_API_KEY', '')
         if not api_key:
             raise ValueError("Commonstack api key not found in environment variables")
     else:
         raise ValueError(
             f"Invalid api_provider name: {api_provider}. Must be 'sambanova', 'together', 'openai', or 'commonstack'"
         )
+
+    base_url = os.getenv('LLM_BASE_URL', base_url)
         
     generator_client = openai.OpenAI(api_key=api_key, base_url=base_url)
     reflector_client = openai.OpenAI(api_key=api_key, base_url=base_url)

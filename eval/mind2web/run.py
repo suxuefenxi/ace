@@ -25,13 +25,13 @@ def parse_args():
     parser.add_argument("--api_provider", type=str, default="sambanova",
                         choices=["sambanova", "together", "openai", "commonstack"], help="API provider")
     parser.add_argument("--generator_model", type=str,
-                        default="DeepSeek-V3.1",
+                        default=os.getenv("GENERATOR_MODEL", os.getenv("LLM_MODEL", "DeepSeek-V3.1")),
                         help="Model for generator")
     parser.add_argument("--reflector_model", type=str,
-                        default="DeepSeek-V3.1",
+                        default=os.getenv("REFLECTOR_MODEL", os.getenv("LLM_MODEL", "DeepSeek-V3.1")),
                         help="Model for reflector")
     parser.add_argument("--curator_model", type=str,
-                        default="DeepSeek-V3.1",
+                        default=os.getenv("CURATOR_MODEL", os.getenv("LLM_MODEL", "DeepSeek-V3.1")),
                         help="Model for curator")
 
     # Training configuration

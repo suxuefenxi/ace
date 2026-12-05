@@ -88,8 +88,16 @@ uv sync
 
 # Set up API keys
 cp .env.example .env
-# Edit .env and set the API key(s) you need
+# Edit .env and set the API key(s) and optional model/endpoint overrides you need
 ```
+
+For evaluation scripts, set `LLM_BASE_URL` to use a custom OpenAI-compatible
+endpoint and `LLM_MODEL` to set the model for all three ACE roles. Optionally
+set `GENERATOR_MODEL`, `REFLECTOR_MODEL`, or `CURATOR_MODEL` for individual
+roles. Role-specific model variables override `LLM_MODEL`; command-line model
+arguments override both. Provider-specific endpoint variables (`OPENAI_BASE_URL`,
+`SAMBANOVA_BASE_URL`, `TOGETHER_BASE_URL`, and `COMMONSTACK_BASE_URL`) are also
+supported, while `LLM_BASE_URL` takes precedence over them.
 
 ### Basic Usage
 

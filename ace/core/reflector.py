@@ -113,14 +113,17 @@ class Reflector:
             List of dicts with 'id' and 'tag' keys
         """
         bullet_tags = []
-        
-        if use_json_mode:
-            try:
-                response_json = json.loads(response)
-                bullet_tags = response_json.get("bullet_tags", [])
-            except (json.JSONDecodeError, KeyError):
-                print(f"Warning: Failed to parse bullet tags from JSON response")
-        else:
+
+        try:
+            response_json = json.loads(response)
+            if isinstance(response_json, dict):
+                parsed_tags = response_json.get("bullet_tags")
+                if isinstance(parsed_tags, list):
+                    return parsed_tags
+        except json.JSONDecodeError:
+            pass
+
+        if not bullet_tags:
             # Try to extract from non-JSON response
             # This is a fallback and may not always work
             try:
