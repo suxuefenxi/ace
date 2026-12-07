@@ -599,10 +599,27 @@ class ACE:
             # Run bulletpoint analyzer if enabled
             if self.use_bulletpoint_analyzer and self.bulletpoint_analyzer:
                 print(f"  Running BulletpointAnalyzer (threshold={self.bulletpoint_analyzer_threshold})...")
-                self.playbook = self.bulletpoint_analyzer.analyze(
+                tokens_before = count_tokens(self.playbook)
+                self.playbook, analyzer_details = self.bulletpoint_analyzer.analyze(
                     playbook=self.playbook,
                     threshold=self.bulletpoint_analyzer_threshold,
-                    merge=True
+                    merge=True,
+                    return_details=True,
+                )
+                analyzer_log_path = (
+                    os.path.join(os.path.dirname(usage_log_path), "bulletpoint_analyzer_log.jsonl")
+                    if usage_log_path else None
+                )
+                log_bulletpoint_analyzer_event(
+                    log_path=analyzer_log_path,
+                    details=analyzer_details,
+                    epoch=epoch,
+                    step=step,
+                    step_id=step_id,
+                    threshold=self.bulletpoint_analyzer_threshold,
+                    merge_enabled=True,
+                    playbook_tokens_before=tokens_before,
+                    playbook_tokens_after=count_tokens(self.playbook),
                 )
         
         # STEP 4: Post-curator generation

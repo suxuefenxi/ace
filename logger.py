@@ -309,3 +309,40 @@ Full Raw Curator Response:
         print(f"📝 Curator failure logged to: {curator_failure_log_path}")
     except Exception as e:
         print(f"⚠️  Failed to write curator failure log: {e}")
+
+
+def log_bulletpoint_analyzer_event(
+    log_path: str,
+    details: dict,
+    epoch: int = None,
+    step: int = None,
+    step_id: str = None,
+    threshold: float = None,
+    merge_enabled: bool = True,
+    playbook_tokens_before: int = None,
+    playbook_tokens_after: int = None,
+):
+    """Append a BulletpointAnalyzer event to JSONL only when the playbook was modified."""
+    if not log_path or not details or details.get("removed_count", 0) <= 0:
+        return
+
+    entry = {
+        "timestamp": datetime.now().isoformat(),
+        "epoch": epoch,
+        "step": step,
+        "step_id": step_id,
+        "threshold": threshold,
+        "merge_enabled": merge_enabled,
+        "bullets_before": details.get("bullets_before"),
+        "bullets_after": details.get("bullets_after"),
+        "removed_count": details.get("removed_count"),
+        "playbook_tokens_before": playbook_tokens_before,
+        "playbook_tokens_after": playbook_tokens_after,
+        "groups": details.get("groups", []),
+    }
+
+    try:
+        with open(log_path, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + '\n')
+    except Exception as e:
+        print(f"⚠️  Failed to write bulletpoint analyzer log: {e}")

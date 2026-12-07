@@ -182,9 +182,16 @@ class BulletpointAnalyzer:
             if similar_indices:
                 # Create duplicate group
                 group = [i] + similar_indices
+                pair_sims = [
+                    float(similarity_matrix[group[a], group[b]])
+                    for a in range(len(group))
+                    for b in range(a + 1, len(group))
+                ]
                 duplicate_groups.append({
                     'indices': group,
-                    'bullets': [bullets[idx] for idx in group]
+                    'bullets': [bullets[idx] for idx in group],
+                    'min_similarity': round(min(pair_sims), 4),
+                    'max_similarity': round(max(pair_sims), 4),
                 })
                 visited.update(group)
         
@@ -274,8 +281,9 @@ Do NOT include any explanation, just output the merged bulletpoint."""
         self,
         playbook: str,
         threshold: float = 0.90,
-        merge: bool = True
-    ) -> str:
+        merge: bool = True,
+        return_details: bool = False
+    ) -> Any:
         """
         Analyze and deduplicate/merge playbook bulletpoints.
         
@@ -283,19 +291,30 @@ Do NOT include any explanation, just output the merged bulletpoint."""
             playbook: Playbook content as string
             threshold: Similarity threshold for grouping (default: 0.90)
             merge: If True, merge similar bullets with LLM; if False, just deduplicate
+            return_details: If True, return (processed_playbook, details_dict)
             
         Returns:
-            Processed playbook string
+            Processed playbook string, or (processed_playbook, details_dict) if return_details=True
         """
+        empty_details = {
+            'bullets_before': 0,
+            'bullets_after': 0,
+            'removed_count': 0,
+            'groups_found': 0,
+            'groups': [],
+        }
+
         if not DEDUP_AVAILABLE:
             print("⚠️  Skipping bulletpoint analysis (dependencies not available)")
-            return playbook
+            return (playbook, empty_details) if return_details else playbook
         
         # Parse playbook
         original_lines, bullets, bullet_line_mapping = self._parse_playbook(playbook)
+        empty_details['bullets_before'] = len(bullets)
+        empty_details['bullets_after'] = len(bullets)
         
         if len(bullets) == 0:
-            return playbook
+            return (playbook, empty_details) if return_details else playbook
         
         print(f"Analyzing {len(bullets)} bulletpoints (threshold={threshold})...")
         
@@ -307,13 +326,14 @@ Do NOT include any explanation, just output the merged bulletpoint."""
         
         if len(duplicate_groups) == 0:
             print(f"No similar bulletpoints found at threshold {threshold}")
-            return playbook
+            return (playbook, empty_details) if return_details else playbook
         
         print(f"Found {len(duplicate_groups)} groups of similar bulletpoints")
         
         # Create merge mapping
         merge_mapping = {}
         processed_indices = set()
+        group_details = []
         
         if merge:
             # Merge using LLM
@@ -328,12 +348,78 @@ Do NOT include any explanation, just output the merged bulletpoint."""
                     first_bullet_idx = indices[0]
                     merge_mapping[first_bullet_idx] = merged_bullet
                     processed_indices.update(indices)
+                    action = 'merge' if merged_bullet.get('is_merged') else 'merge_fallback_drop'
+                    kept_bullet = merged_bullet
+                    removed_ids = [b['id'] for b in group_bullets[1:]]
+                else:
+                    action = 'no_op'
+                    kept_bullet = group_bullets[0]
+                    removed_ids = []
+
+                group_details.append({
+                    'group_index': group_idx + 1,
+                    'action': action,
+                    'min_similarity': group.get('min_similarity'),
+                    'max_similarity': group.get('max_similarity'),
+                    'source_bullets': [
+                        {
+                            'id': b['id'],
+                            'helpful': b['helpful'],
+                            'harmful': b['harmful'],
+                            'content': b['content'],
+                        }
+                        for b in group_bullets
+                    ],
+                    'result_bullet': {
+                        'id': kept_bullet['id'],
+                        'helpful': kept_bullet['helpful'],
+                        'harmful': kept_bullet['harmful'],
+                        'content': kept_bullet['content'],
+                    },
+                    'removed_ids': removed_ids,
+                    'counter_changes': {
+                        'helpful_before_sum': sum(b['helpful'] for b in group_bullets),
+                        'helpful_after': kept_bullet['helpful'],
+                        'harmful_before_sum': sum(b['harmful'] for b in group_bullets),
+                        'harmful_after': kept_bullet['harmful'],
+                    },
+                })
         else:
             # Simple deduplication (keep first of each group)
-            for group in duplicate_groups:
+            for group_idx, group in enumerate(duplicate_groups):
                 indices = group['indices']
+                group_bullets = group['bullets']
                 # Keep first, mark others for removal
                 processed_indices.update(indices[1:])
+                kept_bullet = group_bullets[0]
+                group_details.append({
+                    'group_index': group_idx + 1,
+                    'action': 'dedup_drop',
+                    'min_similarity': group.get('min_similarity'),
+                    'max_similarity': group.get('max_similarity'),
+                    'source_bullets': [
+                        {
+                            'id': b['id'],
+                            'helpful': b['helpful'],
+                            'harmful': b['harmful'],
+                            'content': b['content'],
+                        }
+                        for b in group_bullets
+                    ],
+                    'result_bullet': {
+                        'id': kept_bullet['id'],
+                        'helpful': kept_bullet['helpful'],
+                        'harmful': kept_bullet['harmful'],
+                        'content': kept_bullet['content'],
+                    },
+                    'removed_ids': [b['id'] for b in group_bullets[1:]],
+                    'counter_changes': {
+                        'helpful_before_sum': sum(b['helpful'] for b in group_bullets),
+                        'helpful_after': kept_bullet['helpful'],
+                        'harmful_before_sum': sum(b['harmful'] for b in group_bullets),
+                        'harmful_after': kept_bullet['harmful'],
+                    },
+                })
         
         # Reconstruct playbook
         output_lines = []
@@ -369,4 +455,14 @@ Do NOT include any explanation, just output the merged bulletpoint."""
         print(f"✓ Bulletpoint analysis complete: {len(bullets)} -> {final_bullet_count} "
               f"({removed_count} bullets merged/removed)")
         
-        return '\n'.join(output_lines)
+        processed_playbook = '\n'.join(output_lines)
+        if return_details:
+            details = {
+                'bullets_before': len(bullets),
+                'bullets_after': final_bullet_count,
+                'removed_count': removed_count,
+                'groups_found': len(duplicate_groups),
+                'groups': group_details,
+            }
+            return processed_playbook, details
+        return processed_playbook
