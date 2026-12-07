@@ -75,6 +75,11 @@ def timed_llm_call(client, api_provider, model, prompt, role, call_id, max_token
             model_id = model.lower().rsplit("/", 1)[-1]
             if model_id.startswith("deepseek-"):
                 api_params["extra_body"] = {"thinking": {"type": "disabled"}}
+            elif model_id.startswith("qwen"):
+                # suppose using llama qwen model, disable thinking
+                api_params["extra_body"] = {
+                    "chat_template_kwargs": {"enable_thinking": False}
+                }
             elif model_id.startswith("gpt-"):
                 model_version = model_id[4:].split(".", 1)[0].split("-", 1)[0]
                 if model_version.isdigit() and int(model_version) >= 5:
