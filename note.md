@@ -152,3 +152,17 @@ c. 建立真正的淘汰机制：当一条 bullet 的 harmful 占比超过阈值
 ---
 
 有个关键的功能没有用，bullet analyzer,应该启用它训练，看看是否有去冗余，合并，然后还有没有很多bullet没被用过。
+
+---
+
+使用llama运行qwen 3.5 9b
+
+/data/lizhongxian/llama.cpp/build/bin/llama-server \
+  -m /data/lizhongxian/models/Qwen3.5-9B-Q4_K_M.gguf \
+  -c 8192 \
+  -ngl 99 \
+  --device CUDA1 \
+  --split-mode none \
+  --host 127.0.0.1 \
+  --port 8080 \
+  -fa on
