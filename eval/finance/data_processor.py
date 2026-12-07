@@ -96,7 +96,8 @@ class DataProcessor:
         processed_data = []
         if self.task_name == "finer":
             parse_fn = parse_instruction_and_input
-        elif self.task_name == "formula":
+        elif self.task_name in ("formula", "formula_small"):
+            # formula_small: small train/val subset, same data format as formula
             parse_fn = parse_context_and_question_formula
         else:
             raise ValueError(f"Unknown task: {self.task_name}")
@@ -175,7 +176,7 @@ class DataProcessor:
         """
         if self.task_name == "finer":
             return self._finer_answer_is_correct(predicted, ground_truth)
-        elif self.task_name == "formula":
+        elif self.task_name in ("formula", "formula_small"):
             return self._formula_answer_is_correct(predicted, ground_truth)
         else:
             raise ValueError(f"Unknown task: {self.task_name}")
@@ -233,7 +234,7 @@ class DataProcessor:
         """
         if self.task_name == "finer":
             return self._evaluate_finer_accuracy(out, target)
-        elif self.task_name == "formula":
+        elif self.task_name in ("formula", "formula_small"):
             return self._evaluate_formula_accuracy(out, target)
         else:
             raise ValueError(f"Unknown task: {self.task_name}")
